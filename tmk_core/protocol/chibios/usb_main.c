@@ -293,7 +293,8 @@ static bool usb_requests_hook_cb(USBDriver *usbp) {
                                     // to prevent control endpoint stall
                                     static uint8_t lamparray_blank[64] = {0};
                                     lamparray_blank[0] = setup->wValue.lbyte;
-                                    usbSetupTransfer(usbp, lamparray_blank, setup->wLength, NULL);
+                                    size_t blank_len = setup->wLength < sizeof(lamparray_blank) ? setup->wLength : sizeof(lamparray_blank);
+                                    usbSetupTransfer(usbp, lamparray_blank, blank_len, NULL);
                                     return true;
                                 }
                             }

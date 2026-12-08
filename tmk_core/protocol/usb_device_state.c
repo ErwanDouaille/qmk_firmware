@@ -24,6 +24,10 @@
 #    include "os_detection.h"
 #endif
 
+#ifdef LAMPARRAY_ENABLE
+#    include "lamparray.h"
+#endif
+
 static struct usb_device_state usb_device_state = {.idle_rate = 0, .leds = 0, .protocol = USB_PROTOCOL_REPORT, .configure_state = USB_DEVICE_STATE_NO_INIT};
 
 __attribute__((weak)) void notify_usb_device_state_change_kb(struct usb_device_state usb_device_state) {
@@ -41,6 +45,10 @@ static void notify_usb_device_state_change(struct usb_device_state usb_device_st
 
 #ifdef OS_DETECTION_ENABLE
     os_detection_notify_usb_device_state_change(usb_device_state);
+#endif
+
+#ifdef LAMPARRAY_ENABLE
+    lamparray_notify_usb_device_state_change(usb_device_state);
 #endif
 }
 

@@ -5,6 +5,7 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include "util.h" // PACKED
+#include "usb_device_state.h"
 
 #define LAMPARRAY_REPORT_ID_ATTRIBUTES 0x01
 #define LAMPARRAY_REPORT_ID_ATTRIBUTES_REQUEST 0x02
@@ -25,6 +26,21 @@
 #define LAMPARRAY_KIND_WEARABLE 0x08
 #define LAMPARRAY_KIND_FURNITURE 0x09
 #define LAMPARRAY_KIND_ART 0x0A
+
+// Device description, in micrometers. ESTIMATED_KEYBOARD_WIDTH/HEIGHT have to be
+// provided by the keyboard or keymap if LAMPARRAY_WIDTH/HEIGHT are not.
+#ifndef LAMPARRAY_WIDTH
+#    define LAMPARRAY_WIDTH ESTIMATED_KEYBOARD_WIDTH
+#endif
+#ifndef LAMPARRAY_HEIGHT
+#    define LAMPARRAY_HEIGHT ESTIMATED_KEYBOARD_HEIGHT
+#endif
+#ifndef LAMPARRAY_DEPTH
+#    define LAMPARRAY_DEPTH 30000
+#endif
+#ifndef LAMPARRAY_KIND
+#    define LAMPARRAY_KIND LAMPARRAY_KIND_KEYBOARD
+#endif
 
 // 26.3.1 LampPurposes Flags
 #define LAMP_PURPOSE_CONTROL 0x01
@@ -76,7 +92,12 @@ typedef struct PACKED {
     lamp_state_t color;
 } lamparray_range_update_t;
 
-#define LAMP_MULTI_UPDATE_LAMP_COUNT 8
+// Lamps per LampMultiUpdateReport, in blocks of 8. Has to be a plain number from 1 to 15.
+// More lamps per report means fewer USB requests per frame, at the cost of RAM.
+#ifndef LAMPARRAY_MULTI_UPDATE_BLOCKS
+#    define LAMPARRAY_MULTI_UPDATE_BLOCKS 1
+#endif
+#define LAMP_MULTI_UPDATE_LAMP_COUNT (LAMPARRAY_MULTI_UPDATE_BLOCKS * 8)
 typedef struct PACKED {
     uint8_t      count;
     uint8_t      flags;
@@ -144,6 +165,16 @@ void lamparray_set_control_response(uint8_t autonomous);
 uint8_t lamparray_binding_at_keymap_location(uint8_t row, uint8_t col);
 
 void lamparray_queue_request(universal_lamparray_response_t* report);
+
+/**
+ * \brief Whether the host currently controls the lamps (autonomous mode disabled)
+ */
+bool lamparray_is_host_controlled(void);
+
+/**
+ * \brief Hands control back to the keyboard when the USB connection is reset
+ */
+void lamparray_notify_usb_device_state_change(struct usb_device_state usb_device_state);
 
 //****************************************************************************
 // feature hooks

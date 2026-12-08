@@ -478,6 +478,10 @@ ifeq ($(strip $(RGB_MATRIX_ENABLE)), yes)
     SRC += $(QUANTUM_DIR)/color.c
     SRC += $(QUANTUM_DIR)/rgb_matrix/rgb_matrix.c
     SRC += $(QUANTUM_DIR)/rgb_matrix/rgb_matrix_drivers.c
+    ifeq ($(strip $(LAMPARRAY_ENABLE)), yes)
+        SRC += $(QUANTUM_DIR)/rgb_matrix/rgb_matrix_overlay.c
+        SRC += $(QUANTUM_DIR)/lamparray/lamparray_rgb_matrix.c
+    endif
     LIB8TION_ENABLE := yes
     CIE1931_CURVE := yes
 

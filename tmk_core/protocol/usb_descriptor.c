@@ -495,6 +495,32 @@ const USB_Descriptor_HIDReport_Datatype_t PROGMEM ConsoleReport[] = {
 #endif
 
 #ifdef LAMPARRAY_ENABLE
+#    include "lamparray.h"
+
+// Repeats a list of descriptor items once per lamp slot of the LampMultiUpdateReport
+#    define LAMPARRAY_REP_1(...) __VA_ARGS__
+#    define LAMPARRAY_REP_2(...) __VA_ARGS__ __VA_ARGS__
+#    define LAMPARRAY_REP_4(...) LAMPARRAY_REP_2(__VA_ARGS__) LAMPARRAY_REP_2(__VA_ARGS__)
+#    define LAMPARRAY_REP_8(...) LAMPARRAY_REP_4(__VA_ARGS__) LAMPARRAY_REP_4(__VA_ARGS__)
+#    define LAMPARRAY_BLOCKS_1(...) LAMPARRAY_REP_1(__VA_ARGS__)
+#    define LAMPARRAY_BLOCKS_2(...) LAMPARRAY_REP_2(__VA_ARGS__)
+#    define LAMPARRAY_BLOCKS_3(...) LAMPARRAY_REP_2(__VA_ARGS__) LAMPARRAY_REP_1(__VA_ARGS__)
+#    define LAMPARRAY_BLOCKS_4(...) LAMPARRAY_REP_4(__VA_ARGS__)
+#    define LAMPARRAY_BLOCKS_5(...) LAMPARRAY_REP_4(__VA_ARGS__) LAMPARRAY_BLOCKS_1(__VA_ARGS__)
+#    define LAMPARRAY_BLOCKS_6(...) LAMPARRAY_REP_4(__VA_ARGS__) LAMPARRAY_BLOCKS_2(__VA_ARGS__)
+#    define LAMPARRAY_BLOCKS_7(...) LAMPARRAY_REP_4(__VA_ARGS__) LAMPARRAY_BLOCKS_3(__VA_ARGS__)
+#    define LAMPARRAY_BLOCKS_8(...) LAMPARRAY_REP_8(__VA_ARGS__)
+#    define LAMPARRAY_BLOCKS_9(...) LAMPARRAY_REP_8(__VA_ARGS__) LAMPARRAY_BLOCKS_1(__VA_ARGS__)
+#    define LAMPARRAY_BLOCKS_10(...) LAMPARRAY_REP_8(__VA_ARGS__) LAMPARRAY_BLOCKS_2(__VA_ARGS__)
+#    define LAMPARRAY_BLOCKS_11(...) LAMPARRAY_REP_8(__VA_ARGS__) LAMPARRAY_BLOCKS_3(__VA_ARGS__)
+#    define LAMPARRAY_BLOCKS_12(...) LAMPARRAY_REP_8(__VA_ARGS__) LAMPARRAY_BLOCKS_4(__VA_ARGS__)
+#    define LAMPARRAY_BLOCKS_13(...) LAMPARRAY_REP_8(__VA_ARGS__) LAMPARRAY_BLOCKS_5(__VA_ARGS__)
+#    define LAMPARRAY_BLOCKS_14(...) LAMPARRAY_REP_8(__VA_ARGS__) LAMPARRAY_BLOCKS_6(__VA_ARGS__)
+#    define LAMPARRAY_BLOCKS_15(...) LAMPARRAY_REP_8(__VA_ARGS__) LAMPARRAY_BLOCKS_7(__VA_ARGS__)
+#    define LAMPARRAY_CAT_(a, b) a##b
+#    define LAMPARRAY_CAT(a, b) LAMPARRAY_CAT_(a, b)
+#    define LAMPARRAY_PER_LAMP_SLOT(...) LAMPARRAY_CAT(LAMPARRAY_BLOCKS_, LAMPARRAY_MULTI_UPDATE_BLOCKS)(LAMPARRAY_REP_8(__VA_ARGS__))
+
 const USB_Descriptor_HIDReport_Datatype_t PROGMEM LampArrayReport[] = {
     HID_RI_USAGE_PAGE(8, 0x59),                             // Usage Page (Lighting and Illumination)
     HID_RI_USAGE(8, 0x01),                                  // Usage (Lamp Array)
@@ -566,29 +592,22 @@ const USB_Descriptor_HIDReport_Datatype_t PROGMEM LampArrayReport[] = {
             HID_RI_USAGE(8, 0x03),                          //   Usage (Lamp Count)
             HID_RI_USAGE(8, 0x55),                          //   Usage (Lamp Update Flags)
             HID_RI_LOGICAL_MINIMUM(8, 0x00),                //   Logical Minimum (0)
-            HID_RI_LOGICAL_MAXIMUM(8, 0x08),                //   Logical Maximum (8)
+            HID_RI_LOGICAL_MAXIMUM(16, LAMP_MULTI_UPDATE_LAMP_COUNT), // Logical Maximum (lamps per report)
             HID_RI_REPORT_SIZE(8,  0x08),                   //   Report Size (8)
             HID_RI_REPORT_COUNT(8, 0x02),                   //   Report Count (2)
             HID_RI_FEATURE(8,  0x02),                       //   Feature (Data,Var,Abs)
-            HID_RI_USAGE(8, 0x21), HID_RI_USAGE(8, 0x21), HID_RI_USAGE(8, 0x21), HID_RI_USAGE(8, 0x21),
-            HID_RI_USAGE(8, 0x21), HID_RI_USAGE(8, 0x21), HID_RI_USAGE(8, 0x21), HID_RI_USAGE(8, 0x21),
+            LAMPARRAY_PER_LAMP_SLOT(HID_RI_USAGE(8, 0x21),) //   Usage (Lamp Id), one per lamp slot
             HID_RI_LOGICAL_MINIMUM(8, 0x00),                //   Logical Minimum (0)
             HID_RI_LOGICAL_MAXIMUM(32, (uint32_t)0xFFFF),   //   Logical Maximum (65535)
             HID_RI_REPORT_SIZE(8,  0x10),                   //   Report Size (16)
-            HID_RI_REPORT_COUNT(8, 0x08),                   //   Report Count (8)
+            HID_RI_REPORT_COUNT(16, LAMP_MULTI_UPDATE_LAMP_COUNT), // Report Count (lamps per report)
             HID_RI_FEATURE(8, 0x02),                        //   Feature (Data,Var,Abs)
-            HID_RI_USAGE(8, 0x51), HID_RI_USAGE(8, 0x52), HID_RI_USAGE(8, 0x53), HID_RI_USAGE(8, 0x54),
-            HID_RI_USAGE(8, 0x51), HID_RI_USAGE(8, 0x52), HID_RI_USAGE(8, 0x53), HID_RI_USAGE(8, 0x54),
-            HID_RI_USAGE(8, 0x51), HID_RI_USAGE(8, 0x52), HID_RI_USAGE(8, 0x53), HID_RI_USAGE(8, 0x54),
-            HID_RI_USAGE(8, 0x51), HID_RI_USAGE(8, 0x52), HID_RI_USAGE(8, 0x53), HID_RI_USAGE(8, 0x54),
-            HID_RI_USAGE(8, 0x51), HID_RI_USAGE(8, 0x52), HID_RI_USAGE(8, 0x53), HID_RI_USAGE(8, 0x54),
-            HID_RI_USAGE(8, 0x51), HID_RI_USAGE(8, 0x52), HID_RI_USAGE(8, 0x53), HID_RI_USAGE(8, 0x54),
-            HID_RI_USAGE(8, 0x51), HID_RI_USAGE(8, 0x52), HID_RI_USAGE(8, 0x53), HID_RI_USAGE(8, 0x54),
-            HID_RI_USAGE(8, 0x51), HID_RI_USAGE(8, 0x52), HID_RI_USAGE(8, 0x53), HID_RI_USAGE(8, 0x54),
+            //   Usage (Red, Green, Blue, Intensity Update Channel), one set per lamp slot
+            LAMPARRAY_PER_LAMP_SLOT(HID_RI_USAGE(8, 0x51), HID_RI_USAGE(8, 0x52), HID_RI_USAGE(8, 0x53), HID_RI_USAGE(8, 0x54),)
             HID_RI_LOGICAL_MINIMUM(8, 0x00),                //   Logical Minimum (0)
             HID_RI_LOGICAL_MAXIMUM(16, 0x00FF),             //   Logical Maximum (255)
             HID_RI_REPORT_SIZE(8, 0x08),                    //   Report Size (8)
-            HID_RI_REPORT_COUNT(8, 0x20),                   //   Report Count (32)
+            HID_RI_REPORT_COUNT(16, LAMP_MULTI_UPDATE_LAMP_COUNT * 4), // Report Count (4 channels per lamp)
             HID_RI_FEATURE(8, 0x02),                        //   Feature (Data,Var,Abs)
         HID_RI_END_COLLECTION(0),                           //  End Collection
         HID_RI_REPORT_ID(8, 5),                             //  Report ID (5)

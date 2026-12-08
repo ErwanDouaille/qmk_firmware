@@ -3,6 +3,7 @@
 #include "lamparray.h"
 #include "lamparray_surface.h"
 #include "rgb_matrix.h"
+#include "rgb_matrix_overlay.h"
 
 /**
  * \brief Get feature specific lamp info.
@@ -40,15 +41,18 @@ __attribute__((weak)) uint8_t lamparray_get_lamp_binding_impl(uint16_t lamp_id) 
     return 0;
 }
 
-// Storage and render overlay for RGB matrix
-#include "rgb_matrix/overlay.c"
-
 void lamparray_surface_enable(bool enable) {
     rgb_matrix_overlay_enable(enable);
 }
 
 void lamparray_surface_set_item(uint16_t index, lamp_state_t color) {
-    rgb_matrix_overlay_set(index, (rgba_t){color.red, color.green, color.blue, color.intensity ? 0xFF : 0});
+    // A lamp the host has set is always drawn, with zero intensity meaning off (black).
+    // Lamps the host has not touched yet stay transparent and show the active effect.
+    if (color.intensity) {
+        rgb_matrix_overlay_set(index, (rgba_t){color.red, color.green, color.blue, 0xFF});
+    } else {
+        rgb_matrix_overlay_set(index, (rgba_t){0, 0, 0, 0xFF});
+    }
 }
 
 void lamparray_surface_update_finished(void) {

@@ -1,28 +1,15 @@
 // Copyright 2023 QMK
 // SPDX-License-Identifier: GPL-2.0-or-later
-#include <stdbool.h>
 #include <string.h>
+#include "rgb_matrix_overlay.h"
+#include "rgb_matrix.h"
 
-typedef struct PACKED rgba_t {
-    uint8_t r;
-    uint8_t g;
-    uint8_t b;
-    uint8_t a;
-} rgba_t;
+// Two buffers, so a frame that is still being received is never drawn
+static rgba_t overlay_buffer_a[RGB_MATRIX_LED_COUNT] = {0};
+static rgba_t overlay_buffer_b[RGB_MATRIX_LED_COUNT] = {0};
 
-#define OVERLAY_DOUBLE_BUFFER
-#ifdef OVERLAY_DOUBLE_BUFFER
-rgba_t overlay_buffer_a[RGB_MATRIX_LED_COUNT] = {0};
-rgba_t overlay_buffer_b[RGB_MATRIX_LED_COUNT] = {0};
-
-rgba_t* overlay_buffer_render = overlay_buffer_a;
-rgba_t* overlay_buffer_write  = overlay_buffer_b;
-#else
-rgba_t overlay_buffer[RGB_MATRIX_LED_COUNT] = {0};
-
-rgba_t* overlay_buffer_render = overlay_buffer;
-rgba_t* overlay_buffer_write  = overlay_buffer;
-#endif
+static rgba_t* overlay_buffer_render = overlay_buffer_a;
+static rgba_t* overlay_buffer_write  = overlay_buffer_b;
 
 static bool is_enabled = false;
 
@@ -40,20 +27,20 @@ void rgb_matrix_overlay_enable(bool enable) {
 }
 
 void rgb_matrix_overlay_set(uint8_t index, rgba_t color) {
+    if (index >= RGB_MATRIX_LED_COUNT) return;
+
     overlay_buffer_write[index] = color;
 }
 
 void rgb_matrix_overlay_flush(void) {
-#ifdef OVERLAY_DOUBLE_BUFFER
-    memcpy(overlay_buffer_render, overlay_buffer_write, sizeof(rgba_t) * RGB_MATRIX_LED_COUNT);
+    // Keep the finished frame in both buffers, so the next (partial) update builds on it
+    memcpy(overlay_buffer_render, overlay_buffer_write, sizeof(overlay_buffer_a));
 
     rgba_t* buffer_tmp    = overlay_buffer_render;
     overlay_buffer_render = overlay_buffer_write;
     overlay_buffer_write  = buffer_tmp;
-#endif
 }
 
-// Called from keymap's rgb_matrix_indicators_advanced_user via this helper
 void rgb_matrix_overlay_apply(uint8_t led_min, uint8_t led_max) {
     if (!is_enabled) return;
 

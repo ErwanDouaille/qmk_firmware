@@ -22,6 +22,10 @@
 #include "keyboard.h"
 #include "sync_timer.h"
 #include "debug.h"
+#ifdef LAMPARRAY_ENABLE
+#    include "lamparray.h"
+#    include "rgb_matrix_overlay.h"
+#endif
 #include <string.h>
 #include <math.h>
 #include <stdlib.h>
@@ -316,7 +320,12 @@ static void rgb_task_start(void) {
     // while suspended and just do a software shutdown. This is a cheap hack for now.
     bool suspend_backlight = suspend_state ||
 #if RGB_MATRIX_TIMEOUT > 0
+#    ifdef LAMPARRAY_ENABLE
+                             // the host decides when its lighting goes off, not the idle timeout
+                             (!lamparray_is_host_controlled() && last_input_activity_elapsed() > (uint32_t)RGB_MATRIX_TIMEOUT) ||
+#    else
                              (last_input_activity_elapsed() > (uint32_t)RGB_MATRIX_TIMEOUT) ||
+#    endif
 #endif // RGB_MATRIX_TIMEOUT > 0
                              false;
 
@@ -491,6 +500,10 @@ void rgb_matrix_indicators_advanced(effect_params_t *params) {
      * rgb_task_render, right before the iter++ line.
      */
     RGB_MATRIX_USE_LIMITS_ITER(min, max, params->iter - 1);
+#ifdef LAMPARRAY_ENABLE
+    // host controlled lighting goes below the indicators
+    rgb_matrix_overlay_apply(min, max);
+#endif
     rgb_matrix_indicators_advanced_modules(min, max);
     rgb_matrix_indicators_advanced_kb(min, max);
 }
